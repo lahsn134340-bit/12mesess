@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ info.titulo if info is defined and info.titulo is defined else 'nuestro primer añito' }}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23182018'/%3E%3Cpath d='M18 30h22l6 8H14z' fill='%237f9a65' stroke='%23d9ed92' stroke-width='2.5'/%3E%3Crect x='39' y='26' width='19' height='5' rx='2' fill='%23d9ed92'/%3E%3Crect x='8' y='38' width='48' height='13' rx='6.5' fill='%23111611' stroke='%23b7cf9c' stroke-width='2.5'/%3E%3Ccircle cx='17' cy='44.5' r='3' fill='%23d9ed92'/%3E%3Ccircle cx='32' cy='44.5' r='3' fill='%23d9ed92'/%3E%3Ccircle cx='47' cy='44.5' r='3' fill='%23d9ed92'/%3E%3C/svg%3E">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 16px 84px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: #111611;
+      background-image:
+        radial-gradient(circle at top center, rgba(46, 59, 44, 0.55) 0%, rgba(17, 22, 17, 0.92) 60%),
+        linear-gradient(rgba(163, 177, 148, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(163, 177, 148, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 34px 34px, 34px 34px;
+      color: #e4eadf;
+      min-height: 100vh;
+    }
+
+    #canvas-tanques {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .contenedor {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .cabecera {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .subtitulo-mision {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      color: rgba(183, 207, 156, 0.85);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2.1rem, 5.2vw, 3rem);
+      color: #f3f7ef;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .subtitulo,
+    .cabecera p {
+      margin: 0;
+      font-size: 1rem;
+      color: #c4cebc;
+    }
+
+    .divisor-blindado {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 24px 0;
+      opacity: 0.92;
+    }
+
+    .divisor-blindado.interactivo {
+      margin: 22px 0 8px;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .divisor-blindado.interactivo:hover {
+      opacity: 1;
+      transform: scale(1.015);
+    }
+
+    .divisor-linea {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(163, 177, 148, 0.62), transparent);
+    }
+
+    .mensaje-secreto {
+      display: none;
+      text-align: center;
+      font-size: 0.92rem;
+      color: #dce4d6;
+      margin: 4px 0 20px;
+      font-style: italic;
+    }
+
+    .contador-aniversario {
+      margin: 14px auto 22px;
+      max-width: 720px;
+      text-align: center;
+    }
+
+    .contador-etiqueta {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #e4eadf;
+      letter-spacing: 0.05em;
+    }
+
+    .contador-grilla {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .contador-caja {
+      background: rgba(24, 32, 24, 0.78);
+      border: 1px solid rgba(163, 177, 148, 0.42);
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .contador-caja:hover {
+      border-color: rgba(183, 207, 156, 0.78);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 14px rgba(163, 177, 148, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .contador-caja span {
+      display: block;
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #f3f7ef;
+    }
+
+    .contador-caja small {
+      display: block;
+      font-size: 0.76rem;
+      color: #c4cebc;
+      margin-top: 5px;
+    }
+
+    @media (max-width: 600px) {
+      .contador-grilla {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .bloque-extra,
+    .bloque-juego,
+    .tarjeta-foto,
+    .tarjeta-carta {
+      position: relative;
+      background: rgba(24, 32, 24, 0.78);
+      border: 1px solid rgba(163, 177, 148, 0.38);
+      border-radius: 14px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .tarjeta-foto:hover,
+    .bloque-extra:hover,
+    .bloque-juego:hover,
+    .tarjeta-carta:hover {
+      border-color: rgba(183, 207, 156, 0.65);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 16px rgba(163, 177, 148, 0.1);
+    }
+
+    .galeria-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      margin: 22px 0 24px;
+    }
+
+    .tarjeta-foto {
+      padding: 14px;
+      text-align: center;
+    }
+
+    .tarjeta-foto img {
+      display: block;
+      width: 100%;
+      max-height: 560px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .pie-foto {
+      margin: 12px 0 4px;
+      font-size: 0.95rem;
+      color: #e4eadf;
+    }
+
+    .bloque-juego {
+      padding: 22px 24px;
+      margin-bottom: 24px;
+    }
+
+    .juego-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #c4cebc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .juego-barra {
+      height: 6px;
+      background: rgba(163, 177, 148, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .juego-barra > div {
+      height: 100%;
+      width: 0%;
+      background: #b7cf9c;
+      transition: width 0.28s ease;
+    }
+
+    .juego-tipo {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(183, 207, 156, 0.45);
+      background: rgba(143, 158, 124, 0.14);
+      color: #cbd8be;
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .juego-pregunta {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #f3f7ef;
+      line-height: 1.45;
+    }
+
+    .juego-opciones {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .juego-opcion {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(163, 177, 148, 0.35);
+      background: rgba(17, 22, 17, 0.65);
+      color: #e4eadf;
+      font-size: 0.94rem;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    }
+
+    .juego-opcion:hover:not(:disabled) {
+      border-color: rgba(183, 207, 156, 0.82);
+      background: rgba(143, 158, 124, 0.22);
+      transform: translateX(2px);
+    }
+
+    .juego-opcion .marca {
+      flex: 0 0 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(183, 207, 156, 0.65);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #dce4d6;
+    }
+
+    .juego-opcion.seleccionada .marca {
+      background: #b7cf9c;
+      border-color: #b7cf9c;
+      color: #111611;
+      font-weight: 700;
+    }
+
+    .juego-opcion.correcta {
+      border-color: #b7cf9c;
+      background: rgba(111, 133, 88, 0.36);
+      color: #f3f7ef;
+    }
+
+    .juego-opcion.incorrecta {
+      border-color: rgba(251, 133, 0, 0.75);
+      background: rgba(251, 133, 0, 0.14);
+    }
+
+    .juego-escribir {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .juego-input {
+      flex: 1 1 240px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(163, 177, 148, 0.42);
+      background: rgba(17, 22, 17, 0.78);
+      color: #f3f7ef;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .juego-input:focus {
+      border-color: #b7cf9c;
+      box-shadow: 0 0 0 2px rgba(183, 207, 156, 0.16);
+    }
+
+    .juego-feedback {
+      margin-top: 12px;
+      min-height: 20px;
+      font-size: 0.9rem;
+      color: #d5ddcf;
+    }
+
+    .juego-acciones {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .juego-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(163, 177, 148, 0.58);
+      background: rgba(143, 158, 124, 0.24);
+      color: #f3f7ef;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .juego-btn:hover {
+      background: rgba(143, 158, 124, 0.38);
+    }
+
+    .juego-premio {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px dashed rgba(183, 207, 156, 0.65);
+      background: rgba(17, 22, 17, 0.55);
+      color: #f3f7ef;
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .bloque-extra {
+      padding: 22px 18px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .tema-titulo {
+      margin-bottom: 14px;
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #f3f7ef;
+    }
+
+    .boton-playlist {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: rgba(143, 158, 124, 0.22);
+      border: 1px solid rgba(163, 177, 148, 0.58);
+      color: #f3f7ef;
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .boton-playlist:hover {
+      transform: translateY(-2px);
+      background: rgba(143, 158, 124, 0.36);
+      border-color: rgba(196, 206, 188, 0.92);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .boton-playlist .tanque-badge {
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.22s ease;
+    }
+
+    .boton-playlist:hover .tanque-badge {
+      transform: translateX(3px);
+    }
+
+    .tarjeta-carta {
+      padding: 22px 24px;
+      text-align: left;
+      line-height: 1.7;
+      color: #dce4d6;
+    }
+
+    .tarjeta-carta h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: #f3f7ef;
+    }
+
+    .tarjeta-carta p {
+      margin: 0;
+      color: #dce4d6;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas-tanques" aria-hidden="true"></canvas>
+
+  <main class="contenedor">
+    <header class="cabecera">
+      <span class="subtitulo-mision">[ MISIÓN 365 DÍAS ]</span>
+      <h1>nuestro primer añito</h1>
+      <p class="subtitulo">un pequeño detalle que hice con mucho amor solo para vos</p>
+    </header>
+
+    <!-- 1. Divisor ANTES del contador: Tanque medio / Panzer -->
+    <div class="divisor-blindado interactivo" onclick="toggleMensajeSecreto()">
+      <div class="divisor-linea"></div>
+      <svg width="84" height="26" viewBox="0 0 92 30" fill="none" aria-hidden="true">
+        <path d="M24 12H54L60 17H20L24 12Z" stroke="#b7cf9c" stroke-width="1.5" />
+        <line x1="57" y1="14.5" x2="86" y2="14.5" stroke="#d9ed92" stroke-width="1.7" stroke-linecap="round" />
+        <rect x="12" y="17" width="62" height="8" rx="4" stroke="#b7cf9c" stroke-width="1.5" />
+        <circle cx="20" cy="21" r="2" fill="#b7cf9c" />
+        <circle cx="31" cy="21" r="2" fill="#b7cf9c" />
+        <circle cx="43" cy="21" r="2" fill="#b7cf9c" />
+        <circle cx="55" cy="21" r="2" fill="#b7cf9c" />
+        <circle cx="66" cy="21" r="2" fill="#b7cf9c" />
+      </svg>
+      <div class="divisor-linea"></div>
+    </div>
+
+    <p id="mensaje-secreto" class="mensaje-secreto">
+      Blindado contra cualquier día malo desde que estamos juntos.
+    </p>
+
+    <section class="contador-aniversario" aria-label="Tiempo juntos">
+      <p class="contador-etiqueta">Tiempo juntos</p>
+      <div class="contador-grilla">
+        <div class="contador-caja"><span id="cnt-anos">1</span><small>año</small></div>
+        <div class="contador-caja"><span id="cnt-meses">0</span><small>meses</small></div>
+        <div class="contador-caja"><span id="cnt-dias">0</span><small>días</small></div>
+        <div class="contador-caja"><span id="cnt-horas">0</span><small>horas</small></div>
+        <div class="contador-caja"><span id="cnt-minutos">00</span><small>minutos</small></div>
+        <div class="contador-caja"><span id="cnt-segundos">00</span><small>segundos</small></div>
+      </div>
+    </section>
+
+    <!-- 2. Divisor DESPUÉS del contador: Cañón antitanque (Pak) -->
+    <div class="divisor-blindado" aria-hidden="true">
+      <div class="divisor-linea"></div>
+      <svg width="82" height="26" viewBox="0 0 88 30" fill="none">
+        <line x1="18" y1="15" x2="72" y2="11" stroke="#d9ed92" stroke-width="2" stroke-linecap="round" />
+        <line x1="72" y1="8.5" x2="72" y2="13.5" stroke="#b7cf9c" stroke-width="2" />
+        <path d="M26 15L14 25M28 16L36 25" stroke="#b7cf9c" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M36 10L44 19" stroke="#b7cf9c" stroke-width="2" stroke-linecap="round" />
+        <circle cx="27" cy="21" r="5.5" stroke="#b7cf9c" stroke-width="1.5" />
+      </svg>
+      <div class="divisor-linea"></div>
+    </div>
+
+    {% if imagenes %}
+      <section class="galeria-vertical">
+        {% for foto in imagenes %}
+          {% set img = foto.archivo if foto is mapping and foto.archivo is defined else (foto.imagen if foto is mapping and foto.imagen is defined else foto) %}
+          {% set pie = foto.pie if foto is mapping and foto.pie is defined else (foto.epigrafe if foto is mapping and foto.epigrafe is defined else (foto.caption if foto is mapping and foto.caption is defined else (foto.texto if foto is mapping and foto.texto is defined else (foto.descripcion if foto is mapping and foto.descripcion is defined else '')))) %}
+          <figure class="tarjeta-foto">
+            <img
+              src="{{ url_for('static', filename='fotos/' ~ img) }}"
+              alt="{{ pie or 'Recuerdo' }}"
+            >
+            {% if pie %}
+              <figcaption class="pie-foto">{{ pie }}</figcaption>
+            {% endif %}
+          </figure>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    <!-- 3. Divisor DESPUÉS de la última foto: Torreta giratoria con cúpula -->
+    <div class="divisor-blindado" aria-hidden="true">
+      <div class="divisor-linea"></div>
+      <svg width="84" height="26" viewBox="0 0 90 30" fill="none">
+        <rect x="33" y="6" width="12" height="5" rx="1.5" stroke="#b7cf9c" stroke-width="1.4" />
+        <path d="M22 22L28 11H52L60 22H22Z" fill="rgba(183, 207, 156, 0.14)" stroke="#b7cf9c" stroke-width="1.5" />
+        <rect x="59" y="14" width="22" height="4" rx="1" fill="#d9ed92" />
+        <rect x="79" y="12.5" width="4" height="7" stroke="#b7cf9c" stroke-width="1.3" />
+      </svg>
+      <div class="divisor-linea"></div>
+    </div>
+
+    <section class="bloque-juego" aria-label="Trivia de tanques">
+      <div class="tema-titulo">a ver si te la sabés de verdad</div>
+      <div class="juego-cabecera">
+        <span id="juego-progreso">Pregunta 1 de 9</span>
+        <span id="juego-puntaje">Aciertos: 0</span>
+      </div>
+      <div class="juego-barra"><div id="juego-barra-fill"></div></div>
+      <span class="juego-tipo" id="juego-tipo">Múltiple choice</span>
+      <p class="juego-pregunta" id="juego-pregunta"></p>
+      <div class="juego-opciones" id="juego-opciones" role="radiogroup" aria-label="Opciones"></div>
+      <div class="juego-escribir" id="juego-escribir" style="display:none;">
+        <input type="text" id="juego-input" class="juego-input" placeholder="Escribí tu respuesta acá..." autocomplete="off">
+        <button type="button" class="juego-btn" id="juego-enviar-texto">Responder</button>
+      </div>
+      <p class="juego-feedback" id="juego-feedback"></p>
+      <div id="juego-premio" class="juego-premio" style="display:none;"></div>
+      <div class="juego-acciones">
+        <button type="button" class="juego-btn" id="juego-siguiente" style="display:none;">Siguiente</button>
+        <button type="button" class="juego-btn" id="juego-copiar" style="display:none;">Copiar resultado</button>
+        <button type="button" class="juego-btn" id="juego-reiniciar" style="display:none;">Jugar de nuevo</button>
+      </div>
+    </section>
+
+    <!-- 4. Divisor DESPUÉS del juego: Cazacarros / casamata -->
+    <div class="divisor-blindado" aria-hidden="true">
+      <div class="divisor-linea"></div>
+      <svg width="90" height="26" viewBox="0 0 98 30" fill="none">
+        <path d="M18 22L28 10H64L74 22H18Z" fill="rgba(183, 207, 156, 0.14)" stroke="#b7cf9c" stroke-width="1.5" />
+        <rect x="72" y="14" width="20" height="4.5" rx="1" fill="#d9ed92" />
+        <rect x="14" y="22" width="64" height="5" rx="2.5" stroke="#b7cf9c" stroke-width="1.4" />
+      </svg>
+      <div class="divisor-linea"></div>
+    </div>
+
+    <section class="bloque-extra">
+      <div class="tema-titulo">canciones que me recuerdan a vos</div>
+      <a
+        href="https://music.youtube.com/playlist?list=PLKw3ky-oFoZD83wx39fGd1NJsuNdRGv4Z"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Abrir playlist en YouTube Music"
+        title="Abrir playlist en YouTube Music"
+        class="boton-playlist"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 13v-1a8 8 0 0 1 16 0v1" stroke="#f3f7ef" stroke-width="1.9" stroke-linecap="round" />
+          <rect x="3" y="12" width="4" height="7" rx="2" fill="#b7cf9c" />
+          <rect x="17" y="12" width="4" height="7" rx="2" fill="#b7cf9c" />
+        </svg>
+        <span>Abrir playlist</span>
+        <span class="tanque-badge" aria-hidden="true">
+          <svg width="42" height="18" viewBox="0 0 64 26" fill="none">
+            <path d="M18 11H38L43 15H14L18 11Z" fill="rgba(183, 207, 156, 0.25)" stroke="#b7cf9c" stroke-width="1.6" />
+            <line x1="41" y1="12.5" x2="60" y2="11.5" stroke="#d9ed92" stroke-width="1.8" stroke-linecap="round" />
+            <rect x="8" y="15" width="46" height="7" rx="3.5" fill="rgba(127, 154, 101, 0.3)" stroke="#b7cf9c" stroke-width="1.6" />
+            <circle cx="15" cy="18.5" r="1.7" fill="#d9ed92" />
+            <circle cx="24" cy="18.5" r="1.7" fill="#d9ed92" />
+            <circle cx="33" cy="18.5" r="1.7" fill="#d9ed92" />
+            <circle cx="42" cy="18.5" r="1.7" fill="#d9ed92" />
+            <circle cx="49" cy="18.5" r="1.7" fill="#d9ed92" />
+          </svg>
+        </span>
+      </a>
+    </section>
+
+    {% if mailob %}
+      <article class="tarjeta-carta carta-larga mailob">
+        {{ mailob | safe }}
+      </article>
+    {% endif %}
+
+    <!-- 5. Divisor DESPUÉS de la carta: Búnker / retícula de cierre -->
+    <div class="divisor-blindado" aria-hidden="true">
+      <div class="divisor-linea"></div>
+      <svg width="36" height="28" viewBox="0 0 32 28" fill="none">
+        <circle cx="16" cy="14" r="10.5" stroke="#b7cf9c" stroke-width="1.3" stroke-dasharray="3 2" />
+        <line x1="16" y1="1" x2="16" y2="27" stroke="#b7cf9c" stroke-width="1.2" />
+        <line x1="1" y1="14" x2="31" y2="14" stroke="#b7cf9c" stroke-width="1.2" />
+        <path d="M10 21L13 15H19L22 21H10Z" fill="rgba(183, 207, 156, 0.25)" stroke="#d9ed92" stroke-width="1.2" />
+      </svg>
+      <div class="divisor-linea"></div>
+    </div>
+  </main>
+
+  <script>
+    function toggleMensajeSecreto() {
+      const m = document.getElementById("mensaje-secreto");
+      if (!m) return;
+      m.style.display = m.style.display === "block" ? "none" : "block";
+    }
+
+    const FECHA_INICIO = new Date("2025-12-13T00:00:00-03:00");
+
+    function actualizarContador() {
+      const ahora = new Date();
+      const diffMs = Math.max(0, ahora - FECHA_INICIO);
+
+      const totalSegundos = Math.floor(diffMs / 1000);
+      const horasTotales = Math.floor(totalSegundos / 3600);
+      const diasTotales = Math.floor(totalSegundos / 86400);
+      const minutos = Math.floor((totalSegundos % 3600) / 60);
+      const segundos = totalSegundos % 60;
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt("cnt-anos", 1);
+      setTxt("cnt-meses", 0);
+      setTxt("cnt-dias", diasTotales);
+      setTxt("cnt-horas", horasTotales);
+      setTxt("cnt-minutos", String(minutos).padStart(2, "0"));
+      setTxt("cnt-segundos", String(segundos).padStart(2, "0"));
+    }
+
+    actualizarContador();
+    setInterval(actualizarContador, 1000);
+
+    (() => {
+      const normalizar = (str) =>
+        (str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      const preguntas = [
+        {
+          tipo: "mcq",
+          q: "Si te cruzas con un Panther y te dicen 'es un Ausf. G', ¿qué te delata de una sin mirar el motor?",
+          opts: [
+            "El mentón abajo del mantelete del cañón",
+            "Que no tiene escotilla arriba",
+            "Que anda sin orugas en asfalto",
+            "El tubo de escape doble adelante"
+          ],
+          ok: 0,
+          nota: "Ese mentón en el mantelete era para frenar tiros que rebotaban hacia el techo."
+        },
+        {
+          tipo: "text",
+          q: "Escribí el nombre corto del tanque pesado alemán más famoso de ruedas intercaladas (sin número romano si no querés).",
+          aceptadas: ["tiger", "tiger 1", "tiger i", "panzer vi", "tigre"],
+          respuestaMostrar: "Tiger I (Panzer VI)",
+          nota: "Clásico absoluto, imposible confundirlo con un medio."
+        },
+        {
+          tipo: "mcq",
+          q: "Todos repiten que el Tiger II tenía 'torreta Porsche'. ¿Cuál es la posta?",
+          opts: [
+            "La diseñó Krupp para el concurso, el apodo quedó por la competencia",
+            "Porsche la fabricó en serie hasta el 46",
+            "Era una torreta abierta sin blindaje",
+            "Solo se probó en prototipos sin cañón"
+          ],
+          ok: 0,
+          nota: "Detalle fino de los que leen fichas de verdad y no solo memes."
+        },
+        {
+          tipo: "mcq",
+          q: "Para emboscar en callejón o borde de bosque sin gastar tanta guita ni combustible, ¿qué te rinde más?",
+          opts: [
+            "Un StuG III Ausf. G bien plantado",
+            "Un tanque pesado parado en campo abierto",
+            "Un vehículo de municiones sin cañón",
+            "Hacer ruido con el motor al máximo"
+          ],
+          ok: 0,
+          nota: "Perfil bajo y cañón picante: en emboscada pagaba."
+        },
+        {
+          tipo: "text",
+          q: "Completá el apodo con el que se conoce al Tiger II en alemán (una palabra alcanza).",
+          aceptadas: ["konigstiger", "koenigstiger", "king tiger", "tigre real"],
+          respuestaMostrar: "Königstiger",
+          nota: "El apodo pesado que todos ubican."
+        },
+        {
+          tipo: "mcq",
+          q: "¿Qué pasa si inclinás una placa de acero y te tiran de frente?",
+          opts: [
+            "El proyectil tiene que atravesar más espesor efectivo",
+            "Se vuelve de aluminio",
+            "Deja de importar el calibre",
+            "Pierde peso el tanque"
+          ],
+          ok: 0,
+          nota: "No es magia: es trigonometría haciendo su laburo."
+        },
+        {
+          tipo: "mcq",
+          q: "¿Cuál de estos bichos NO tenía torreta giratoria de 360°?",
+          opts: [
+            "Jagdpanther",
+            "Panzer IV Ausf. H",
+            "Tiger I",
+            "Panther Ausf. A"
+          ],
+          ok: 0,
+          nota: "Casamata fija sobre chasis de Panther: apuntás moviendo todo el casco."
+        },
+        {
+          tipo: "text",
+          q: "¿En qué mes arrancó esta historia de un año juntos? (Vale en letras o número).",
+          aceptadas: ["diciembre", "12", "dic"],
+          respuestaMostrar: "Diciembre (2025)",
+          nota: "Desde el 13 de diciembre de 2025, sumando horas."
+        },
+        {
+          tipo: "mcq",
+          q: "Última, con trampa: ¿qué pesa más en la vida real entre un Panther y un Tiger I?",
+          opts: [
+            "Depende de la variante, pero andan cerquísima (el Tiger I ronda las 57 t y el Panther ~44-45 t)",
+            "El Panther pesa el triple que un Tiger I",
+            "El Tiger I pesa menos que un auto",
+            "Ninguno pasa de 20 toneladas"
+          ],
+          ok: 0,
+          nota: "El Panther parece gigante por el cañón, pero el Tiger I es más pesado en la balanza."
+        }
+      ];
+
+      const letras = ["A", "B", "C", "D"];
+      let idx = 0;
+      let aciertos = 0;
+      let respondida = false;
+
+      const elProg = document.getElementById("juego-progreso");
+      const elPunt = document.getElementById("juego-puntaje");
+      const elBarra = document.getElementById("juego-barra-fill");
+      const elTipo = document.getElementById("juego-tipo");
+      const elQ = document.getElementById("juego-pregunta");
+      const elOpts = document.getElementById("juego-opciones");
+      const elEscribir = document.getElementById("juego-escribir");
+      const elInput = document.getElementById("juego-input");
+      const btnEnviarTexto = document.getElementById("juego-enviar-texto");
+      const elFb = document.getElementById("juego-feedback");
+      const elPremio = document.getElementById("juego-premio");
+      const btnSig = document.getElementById("juego-siguiente");
+      const btnCopiar = document.getElementById("juego-copiar");
+      const btnRe = document.getElementById("juego-reiniciar");
+
+      if (!elQ) return;
+
+      function renderPregunta() {
+        const item = preguntas[idx];
+        respondida = false;
+        elProg.textContent = `Pregunta ${idx + 1} de ${preguntas.length}`;
+        elPunt.textContent = `Aciertos: ${aciertos}`;
+        elBarra.style.width = `${(idx / preguntas.length) * 100}%`;
+        elTipo.textContent = item.tipo === "text" ? "Para escribir" : "Múltiple choice";
+        elQ.textContent = item.q;
+        elFb.textContent = "";
+        elPremio.style.display = "none";
+        btnSig.style.display = "none";
+        btnCopiar.style.display = "none";
+        btnCopiar.textContent = "Copiar resultado";
+        btnRe.style.display = "none";
+        elOpts.innerHTML = "";
+
+        if (item.tipo === "text") {
+          elOpts.style.display = "none";
+          elEscribir.style.display = "flex";
+          elInput.value = "";
+          elInput.disabled = false;
+          btnEnviarTexto.disabled = false;
+          elInput.focus();
+        } else {
+          elEscribir.style.display = "none";
+          elOpts.style.display = "grid";
+          item.opts.forEach((texto, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "juego-opcion";
+            b.setAttribute("role", "radio");
+            b.setAttribute("aria-checked", "false");
+
+            const marca = document.createElement("span");
+            marca.className = "marca";
+            marca.textContent = letras[i] || String(i + 1);
+
+            const label = document.createElement("span");
+            label.textContent = texto;
+
+            b.append(marca, label);
+            b.addEventListener("click", () => elegirMcq(i, b));
+            elOpts.appendChild(b);
+          });
+        }
+      }
+
+      function elegirMcq(i, btn) {
+        if (respondida) return;
+        respondida = true;
+        const item = preguntas[idx];
+        const botones = [...elOpts.querySelectorAll("button")];
+        botones.forEach((b) => {
+          b.disabled = true;
+          b.setAttribute("aria-checked", "false");
+        });
+        btn.classList.add("seleccionada");
+        btn.setAttribute("aria-checked", "true");
+
+        if (i === item.ok) {
+          aciertos++;
+          btn.classList.add("correcta");
+          elFb.textContent = `Clavada: ${item.nota}`;
+        } else {
+          btn.classList.add("incorrecta");
+          botones[item.ok].classList.add("correcta");
+          elFb.textContent = `Casi: ${item.nota}`;
+        }
+        cerrarTurno();
+      }
+
+      function enviarTexto() {
+        if (respondida) return;
+        const valor = normalizar(elInput.value);
+        if (!valor) {
+          elFb.textContent = "Escribí algo antes de mandar.";
+          return;
+        }
+        respondida = true;
+        elInput.disabled = true;
+        btnEnviarTexto.disabled = true;
+
+        const item = preguntas[idx];
+        const ok = item.aceptadas.some((a) => {
+          const na = normalizar(a);
+          return valor === na || valor.includes(na);
+        });
+
+        if (ok) {
+          aciertos++;
+          elFb.textContent = `Bien ahí (${item.respuestaMostrar}): ${item.nota}`;
+        } else {
+          elFb.textContent = `Era ${item.respuestaMostrar} — ${item.nota}`;
+        }
+        cerrarTurno();
+      }
+
+      function cerrarTurno() {
+        elPunt.textContent = `Aciertos: ${aciertos}`;
+        btnSig.textContent = idx === preguntas.length - 1 ? "Ver resultado" : "Siguiente";
+        btnSig.style.display = "inline-block";
+      }
+
+      function mostrarFinal() {
+        elBarra.style.width = "100%";
+        elProg.textContent = "Misión completada";
+        elTipo.textContent = "Informe final";
+        elOpts.style.display = "none";
+        elEscribir.style.display = "none";
+        elQ.textContent = `Cerraste con ${aciertos} / ${preguntas.length}`;
+        elFb.textContent = aciertos >= 7
+          ? "No te vendieron humo: aprobaste el polígono."
+          : aciertos >= 4
+            ? "Bastante bien, te defendés."
+            : "Te falta un toque de taller, pero igual te quiero.";
+        elPremio.style.display = "block";
+        elPremio.textContent = "Vale desbloqueado: una tanda de empanadas a elección por este primer año juntos.";
+        btnSig.style.display = "none";
+        btnCopiar.style.display = "inline-block";
+        btnRe.style.display = "inline-block";
+      }
+
+      btnCopiar.addEventListener("click", async () => {
+        const rango = aciertos >= 7
+          ? "As del polígono"
+          : aciertos >= 4
+            ? "Comandante aprobado"
+            : "Cadete en instrucción";
+        const texto = `Saqué ${aciertos}/${preguntas.length} en tu trivia de tanques (${rango}).`;
+        try {
+          await navigator.clipboard.writeText(texto);
+          btnCopiar.textContent = "¡Copiado!";
+          setTimeout(() => (btnCopiar.textContent = "Copiar resultado"), 2200);
+        } catch {
+          btnCopiar.textContent = "Copialo manual";
+          elFb.textContent = texto;
+        }
+      });
+
+      btnEnviarTexto.addEventListener("click", enviarTexto);
+      elInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") enviarTexto();
+      });
+
+      btnSig.addEventListener("click", () => {
+        idx++;
+        if (idx < preguntas.length) renderPregunta();
+        else mostrarFinal();
+      });
+
+      btnRe.addEventListener("click", () => {
+        idx = 0;
+        aciertos = 0;
+        renderPregunta();
+      });
+
+      renderPregunta();
+    })();
+
+    (() => {
+      const canvas = document.getElementById("canvas-tanques");
+      if (!canvas) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const ctx = canvas.getContext("2d");
+      const modelos = [
+        { nombre: "Panther",  largo: 112, alto: 36, canon: 42, torretaY: -15, cuerpo: "rgba(111, 133, 88, 0.72)", borde: "rgba(183, 207, 156, 0.85)", tiro: "#ffb703" },
+        { nombre: "Tiger I",  largo: 108, alto: 38, canon: 34, torretaY: -17, cuerpo: "rgba(125, 136, 92, 0.72)", borde: "rgba(203, 212, 166, 0.85)", tiro: "#fb8500" },
+        { nombre: "Tiger II", largo: 122, alto: 38, canon: 48, torretaY: -16, cuerpo: "rgba(96, 118, 94, 0.72)",  borde: "rgba(176, 198, 168, 0.85)", tiro: "#ffd166" },
+        { nombre: "StuG III", largo: 104, alto: 34, canon: 26, torretaY: -11, cuerpo: "rgba(105, 120, 96, 0.65)", borde: "rgba(172, 188, 162, 0.78)", tiro: "#f4a261" }
+      ];
+
+      let w = 0, h = 0, dpr = 1;
+      function redimensionar() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      redimensionar();
+      window.addEventListener("resize", redimensionar);
+
+      const cantidad = w < 600 ? 4 : 7;
+      const balas = [];
+      const ahoraInicial = performance.now();
+      const tanques = Array.from({ length: cantidad }, (_, i) => {
+        const m = modelos[i % modelos.length];
+        return {
+          m,
+          x: Math.random() * w,
+          y: 70 + Math.random() * Math.max(120, h - 150),
+          vx: (Math.random() > 0.5 ? 1 : -1) * (20 + Math.random() * 22),
+          vy: (Math.random() - 0.5) * 7,
+          retroceso: 0,
+          flash: 0,
+          fase: Math.random() * Math.PI * 2,
+          proximoTiro: ahoraInicial + 500 + i * 650 + Math.random() * 1400
+        };
+      });
+
+      function dibujarTanque(t, ahora) {
+        const { m, x, y, vx, retroceso, flash, fase } = t;
+        const dir = vx >= 0 ? 1 : -1;
+        const bob = Math.sin(fase) * 1.6;
+
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.scale(dir, 1);
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, m.alto * 0.55, m.largo * 0.46, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const cx = m.largo * 0.28 - retroceso;
+        const cy = m.torretaY + 3;
+        ctx.fillStyle = m.borde;
+        ctx.fillRect(cx, cy - 2, m.canon, 4.4);
+        ctx.strokeStyle = m.borde;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(cx + m.canon - 2, cy - 4.4, 6, 9);
+
+        if (flash > 0) {
+          const bx = cx + m.canon + 6;
+          const grad = ctx.createRadialGradient(bx + 6, cy, 1, bx + 6, cy, 22 * flash);
+          grad.addColorStop(0, "rgba(255, 255, 245, 1)");
+          grad.addColorStop(0.45, m.tiro);
+          grad.addColorStop(1, "rgba(255, 183, 3, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(bx + 10, cy, 22 * flash, 11 * flash, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = m.cuerpo;
+        ctx.strokeStyle = m.borde;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        if (m.nombre === "StuG III") {
+          ctx.moveTo(-m.largo * 0.36, 4);
+          ctx.lineTo(-m.largo * 0.22, m.torretaY);
+          ctx.lineTo(m.largo * 0.24, m.torretaY);
+          ctx.lineTo(m.largo * 0.38, 4);
+        } else {
+          ctx.moveTo(-m.largo * 0.24, 2);
+          ctx.lineTo(-m.largo * 0.16, m.torretaY);
+          ctx.lineTo(m.largo * 0.18, m.torretaY);
+          ctx.lineTo(m.largo * 0.29, 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-m.largo * 0.48, -2);
+        ctx.lineTo(m.largo * 0.44, -2);
+        ctx.lineTo(m.largo * 0.50, 9);
+        ctx.lineTo(-m.largo * 0.46, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(16, 20, 16, 0.9)";
+        ctx.beginPath();
+        ctx.roundRect(-m.largo * 0.45, 7, m.largo * 0.9, 13, 6.5);
+        ctx.fill();
+        ctx.stroke();
+
+        const ruedas = 7;
+        for (let r = 0; r < ruedas; r++) {
+          const rx = -m.largo * 0.37 + (r * (m.largo * 0.74)) / (ruedas - 1);
+          ctx.beginPath();
+          ctx.arc(rx, 13.5, 4.1, 0, Math.PI * 2);
+          ctx.fillStyle = m.borde;
+          ctx.fill();
+        }
+
+        ctx.restore();
+
+        if (ahora >= t.proximoTiro) {
+          t.retroceso = 8.5;
+          t.flash = 1;
+          t.proximoTiro = ahora + 1600 + Math.random() * 2900;
+          balas.push({
+            x: x + dir * (m.largo * 0.28 + m.canon + 8),
+            y: y + bob + m.torretaY + 3,
+            vx: dir * 580,
+            color: m.tiro,
+            vida: 0.65
+          });
+        }
+      }
+
+      let prev = performance.now();
+      function loop(ahora) {
+        const dt = Math.min(0.05, (ahora - prev) / 1000);
+        prev = ahora;
+        ctx.clearRect(0, 0, w, h);
+
+        for (const t of tanques) {
+          t.fase += dt * 2.1;
+          t.retroceso = Math.max(0, t.retroceso - dt * 28);
+          t.flash = Math.max(0, t.flash - dt * 5.2);
+          t.x += t.vx * dt;
+          t.y += t.vy * dt;
+
+          if (t.x < 60) { t.x = 60; t.vx = Math.abs(t.vx); }
+          if (t.x > w - 60) { t.x = w - 60; t.vx = -Math.abs(t.vx); }
+          if (t.y < 55) { t.y = 55; t.vy = Math.abs(t.vy); }
+          if (t.y > h - 55) { t.y = h - 55; t.vy = -Math.abs(t.vy); }
+
+          dibujarTanque(t, ahora);
+        }
+
+        for (let i = balas.length - 1; i >= 0; i--) {
+          const b = balas[i];
+          b.x += b.vx * dt;
+          b.vida -= dt;
+          if (b.vida <= 0 || b.x < -70 || b.x > w + 70) {
+            balas.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, b.vida / 0.65);
+          const dir = Math.sign(b.vx);
+          const grad = ctx.createLinearGradient(b.x, b.y, b.x - dir * 36, b.y);
+          grad.addColorStop(0, "#fff8d6");
+          grad.addColorStop(0.35, b.color);
+          grad.addColorStop(1, "rgba(255, 183, 3, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - dir * 36, b.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
